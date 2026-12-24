@@ -1,75 +1,67 @@
-# React + TypeScript + Vite
+# TokenTrim — LLM Cost Optimizer
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+TokenTrim helps engineers and founders find out what their LLM API bill should actually be, without spreadsheets or guesswork. Describe your workload in plain English (or enter it manually) and get an instant, deterministic breakdown of cheaper models, prompt caching, batch pricing, routing, and committed-capacity savings—with a shareable report link.
 
-Currently, two official plugins are available:
+Built for the Meterline Round 1 assignment.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Live URL:** `https://<your-deployed-url>` *(update after deploying to Vercel)*
+- **Demo video:** `https://<your-demo-video-link>` *(add before submitting)*
 
-## React Compiler
+## Screenshots
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+*(Add 3+ screenshots before submitting: intake + form, results + lever chart, shared `/r/<id>` report or OG card.)*
 
-## Expanding the ESLint configuration
+## Quick Start
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### 1. Install & run locally
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Open `http://localhost:3000`. The app works out of the box with no API keys:
+- Without `GEMINI_API_KEY`, the AI intake gracefully falls back to the manual form.
+- Without `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`, an in-memory store is used (data resets on restart).
+- Without `RESEND_API_KEY`, emails are logged to the server console instead of sent.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### 2. Run checks
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
 ```
+
+### 3. Deploy (Vercel + Supabase + Resend)
+
+1. Create a Supabase project and run [`supabase/schema.sql`](./supabase/schema.sql) in the SQL Editor.
+2. Import this repo into Vercel.
+3. Add the environment variables below in Vercel Project Settings → Environment Variables.
+4. Set `NEXT_PUBLIC_SITE_URL` to your production URL so emails and Open Graph tags point to the live site.
+5. Deploy.
+
+### Environment Variables
+
+| Variable | Required? | Purpose |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Optional | Enables plain-English AI intake via Gemini API. |
+| `GEMINI_MODEL` | Optional | Defaults to `gemini-2.5-flash-lite`. |
+| `LLM_DAILY_CAP_USD` | Optional | Hard daily spend cap in USD (clamped to `≤ 5`, defaults to `1`). |
+| `AI_INTAKE` | Optional | Set to `off` to disable AI intake (kill switch). |
+| `SUPABASE_URL` | Prod | Supabase project URL for reports, leads, rate events, and LLM spend tracking. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Prod | Server-only service role key (never exposed to the client). |
+| `RESEND_API_KEY` | Optional | Sends transactional emails with the report link via Resend. |
+| `EMAIL_FROM` | Optional | Verified sender address (e.g. `TokenTrim <reports@yourdomain.com>`). |
+| `NEXT_PUBLIC_SITE_URL` | Prod | Base URL used in report links, emails, and OG metadata. |
+| `IP_HASH_SALT` | Prod | Random string used to salt SHA-256 hashes of client IPs for rate limiting. |
+
+## Decisions (5 Trade-offs)
+
+1. **Deterministic cost engine, AI only for intake.** Using an LLM to calculate costs or pick models adds latency, nondeterminism, and hallucinated math. Keeping the LLM strictly inside `/api/intake`—with Zod validation and a manual fallback—means the tool stays trustworthy and works even when AI is turned off.
+2. **Strict sequential lever ordering (no double-counting).** Levers apply in a fixed order: `downgrade → routing → caching → batch`. Each lever is priced on the output of the previous one, so `current - optimised == downgrade + routing + caching + batch` always holds. We also refuse to stack caching and batch discounts on the same request because providers differ on whether they combine.
+3. **Zero-JS CSS bar chart instead of a charting library.** The lever chart in `src/components/LeverChart.tsx` uses plain HTML/CSS bars. It ships zero extra client JS, keeps mobile Lighthouse Performance high, and is naturally screen-reader friendly.
+4. **On-demand report persistence.** Calculating savings runs purely in the browser with `localStorage` persistence so users get instant feedback with zero login or database writes. A public report row in Supabase is only created when the user clicks Share or submits their email, cutting spam and unnecessary storage.
+5. **Fail-closed spend cap, fail-open rate limit.** On the LLM endpoint, if we cannot read `llm_spend`, we block AI calls (fail closed) so visitors can never blow past the `$5/day` budget. On the rate limiter, if storage briefly errors, we allow the request and log the error (fail open) so a transient DB hiccup doesn't break the whole form.
