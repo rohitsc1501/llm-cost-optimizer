@@ -12,24 +12,48 @@ For watch mode during development:
 npm run test:watch
 ```
 
-Vitest configuration lives in [`vitest.config.ts`](./vitest.config.ts). CI runs all tests on every push and pull request to `main` via [`.github/workflows/ci.yml`](./.github/workflows/ci.yml).
+Vitest configuration lives in [`vitest.config.ts`](./vitest.config.ts). CI runs lint, type-check, and all tests on every push and pull request to `main` via [`.github/workflows/ci.yml`](./.github/workflows/ci.yml).
 
-## Test Inventory (12 tests)
+## Test Inventory (21 tests)
 
-### Cost Engine — [`tests/engine.test.ts`](./tests/engine.test.ts) (7 tests)
+### Cost Engine — [`tests/engine.test.ts`](./tests/engine.test.ts) (11 tests)
 
-1. **`computes exact monthly list cost from per-1M-token rates`** — verifies baseline math `(input * inRate + output * outRate) / 1e6 * requests` on `gpt-4o`.
-2. **`never double-counts levers: current - optimised == sum of individual levers`** — asserts the core accounting invariant (`currentMonthly - optimisedMonthly === downgrade + routing + caching + batch`) and verifies stage costs are monotonically non-increasing across all 4 levers.
-3. **`respects 'must stay frontier' quality requirement when picking a downgrade`** — confirms `pickDowngrade()` never selects a legacy model and strictly lowers cost relative to `claude-opus-4-1` while staying within tier 1 for `agentic`.
-4. **`applies caching using provider cache read/write rates and never exceeds base cost`** — verifies Anthropic 5-minute cache write/read math reduces cost on repeated prefixes, and models without caching (`mistral-large`) return exact base cost.
-5. **`applies batch pricing only to deferrable traffic and respects models without a batch API`** — verifies models without batch support (`deepseek-chat`) report `$0` batch savings, while models with a 50% batch discount (`gpt-5`) halve cost when `cachedPrefixPct: 0` and `batchablePct: 100`.
-6. **`classifies reports as efficient (<$50/mo) and big (>$1,000/mo) with flat 20% Meterline discount`** — checks verdict thresholds and confirms Meterline's 20% committed-capacity discount is calculated on the optimised monthly spend.
-7. **`does not route classification workloads since downgrade already covers small models`** — verifies `routing` is `null` and routing savings are `$0` for `classification`.
+1. **`1-3. GPT-4o baseline equals $675/month ($375 input + $300 output)`** — verifies input cost (`$375`), output cost (`$300`), and total monthly spend (`$675`) for 100k req/mo, 1,500 in / 300 out.
+2. **`4. zero requests produce zero cost and zero savings`** — ensures zero traffic yields `$0` everywhere.
+3. **`5. zero caching produces zero caching savings`** — ensures `cachedPrefixPct: 0` yields `$0` caching savings.
+4. **`6. zero batch eligibility produces zero batch savings`** — ensures `batchablePct: 0` yields `$0` batch savings.
+5. **`7. model downgrade uses the cheapest eligible model and respects quality tier`** — verifies `pickDowngrade()` never selects legacy models, respects tier constraints, and uses exact unit pricing.
+6. **`8-9. never double-counts levers and savings never exceed original cost`** — asserts `currentMonthly - optimisedMonthly === downgrade + routing + caching + batch`, monotonically non-increasing stages, and `savings <= currentMonthly`.
+7. **`10. multiple workload lines produce the exact combined total`** — verifies summed monthly spend, optimised spend, monthly savings, and annual savings across two different providers/tasks.
+8. **`applies caching using provider cache read/write rates and respects models without caching`** — verifies Anthropic cache write/read math and confirms models without caching (`mistral-large`) get `$0` caching savings.
+9. **`applies batch pricing only to deferrable traffic and respects models without a batch API`** — verifies `deepseek-chat` (`batchDiscount: 0`) gets `$0` batch savings while `gpt-5` halves cost at 100% batchable with 0% caching.
+10. **`handles negative, NaN, and out-of-range numeric inputs safely`** — verifies `clamp()` prevents negative or `NaN` totals.
+11. **`classifies reports as efficient (<$50/mo) and big (>$1,000/mo) with flat 20% Meterline discount`** — checks verdict thresholds and the separate 20% Meterline committed-capacity calculation.
 
-### LLM Intake Validation — [`tests/intake.test.ts`](./tests/intake.test.ts) (5 tests)
+### LLM Intake Validation — [`tests/intake.test.ts`](./tests/intake.test.ts) (10 tests)
 
-8. **`parses valid structured JSON and strips duplicate inferred entries`** — verifies valid payloads map to `IntakeLine[]`, preserve `notes`, and deduplicate the `inferred` field list.
-9. **`handles JSON wrapped in markdown code fences`** — confirms ```` ```json ... ``` ```` wrappers emitted by LLMs are stripped cleanly before `JSON.parse`.
-10. **`rejects non-JSON text cleanly without throwing`** — verifies conversational prose returns `{ ok: false, error }` matching `/valid JSON/i`.
-11. **`rejects unknown modelId values that are not in the catalog`** — confirms hallucinated model IDs (e.g. `gpt-99-imaginary`) fail Zod validation with a clear field error.
-12. **`rejects out-of-range percentages and empty lines array`** — verifies `cachedPrefixPct: 150` and `lines: []` are rejected before reaching the form or cost engine.
+12. **`parses valid structured JSON and strips duplicate inferred entries`** — verifies valid multi-line payloads parse and deduplicate `inferred`.
+13. **`handles JSON wrapped in markdown code fences`** — confirms ```` ```json ... ``` ```` wrappers are stripped before `JSON.parse`.
+14. **`rejects non-JSON text cleanly without throwing`** — confirms prose responses fall back cleanly.
+15. **`rejects unknown modelId values that are not in the catalog`** — confirms hallucinated IDs fail Zod validation.
+16. **`rejects out-of-range percentages and empty lines array`** — rejects `cachedPrefixPct: 150` and `lines: []`.
+17. **`Test A: preserves exact GPT-4o customer support chatbot values`** — asserts `gpt-4o`, `chat`, `good`, `50000`, `2000` in / `500` out, `40%` prefix, `0%` batchable, `inferred: []`.
+18. **`Test B: preserves exact GPT-4o document summarization values and maps High quality to frontier`** — asserts `gpt-4o`, `summarisation`, `frontier`, `25000`, `6000` in / `800` out, `30%` prefix, `90%` batchable, `inferred: []`.
+19. **`Test C: preserves exact Claude Sonnet 4.5 code generation values and maps Highest / Premium to frontier`** — asserts `claude-sonnet-4-5`, `code`, `frontier`, `15000`, `3500` in / `2000` out, `15%` prefix, `5%` batchable, `inferred: []`.
+20. **`marks null fields as inferred instead of silently pretending they were extracted`** — verifies `null` fields fall back to defaults and are flagged in `inferred`.
+21. **`rejects unrecognized explicit current_model instead of substituting another model`** — ensures unknown explicit models fail validation instead of silently switching providers.
+
+## Required Coverage Checklist
+
+- [x] Cost engine: current monthly cost from per-token prices
+- [x] Cost engine: downgrade savings respect the quality requirement
+- [x] Cost engine: prompt caching savings use real cache pricing
+- [x] Cost engine: batch savings apply only to the share that can wait
+- [x] Cost engine: levers do not double-count
+- [x] LLM output: valid response parses into workload lines
+- [x] LLM output: invalid or unrecognized response is rejected cleanly for manual fallback
+
+## What Is Not Covered, and Why
+
+- Live Gemini API calls, Supabase writes, and Resend emails are not run inside unit tests so CI remains fast, deterministic, and secret-free.
+- Visual layout and end-to-end browser interactions are verified manually against `localhost:3000` and the deployed Vercel URL.

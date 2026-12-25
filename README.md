@@ -4,7 +4,10 @@ TokenTrim helps engineers and founders find out what their LLM API bill should a
 
 Built for the Meterline Round 1 assignment.
 
-- **Live URL:** `https://<your-deployed-url>` *(update after deploying to Vercel)*
+## Deployed
+
+- **Live URL:** `https://<your-project>.vercel.app` *(update once deployed on Vercel)*
+- **Hosting:** Vercel (Next.js App Router, auto-deployed from `main`)
 - **Demo video:** `https://<your-demo-video-link>` *(add before submitting)*
 
 ## Screenshots
