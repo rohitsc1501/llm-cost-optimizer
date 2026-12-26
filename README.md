@@ -12,7 +12,20 @@ Built for the Meterline Round 1 assignment.
 
 ## Screenshots
 
-*(Add 3+ screenshots before submitting: intake + form, results + lever chart, shared `/r/<id>` report or OG card.)*
+### 1. Landing Hero
+![TokenTrim landing hero](./docs/screenshots/01-hero.jpg)
+
+### 2. Plain-English AI Intake
+![Plain-English AI-assisted workload intake](./docs/screenshots/02-intake.jpg)
+
+### 3. Cost Breakdown Headlines
+![LLM cost report headline numbers](./docs/screenshots/03-cost-report.jpg)
+
+### 4. Monthly Savings by Lever
+![Monthly savings by lever breakdown chart](./docs/screenshots/04-lever-chart.jpg)
+
+### 5. Dynamic Shareable Open Graph Card (`/r/[id]/opengraph-image`)
+![Dynamic Open Graph share preview card](./docs/screenshots/05-og-card.jpg)
 
 ## Quick Start
 
