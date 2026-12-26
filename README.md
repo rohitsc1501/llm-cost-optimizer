@@ -6,7 +6,7 @@ Built for the Meterline Round 1 assignment.
 
 ## Deployed
 
-- **Live URL:** `https://<your-project>.vercel.app` *(update once deployed on Vercel)*
+- **Live URL:** https://llm-cost-optimizer-brown.vercel.app/
 - **Hosting:** Vercel (Next.js App Router, auto-deployed from `main`)
 - **Demo video:** `https://<your-demo-video-link>` *(add before submitting)*
 

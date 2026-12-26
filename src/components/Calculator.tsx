@@ -60,28 +60,26 @@ export function Calculator() {
   const resultsRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
 
-  // Restore after mount (avoids SSR hydration mismatch), then persist on every change.
+  // Restore structured form state after mount (avoids SSR hydration mismatch).
+  // Keep Step 1 description blank on fresh page loads so old prompts don't linger.
   useEffect(() => {
     const saved = loadPersisted();
     if (saved) {
       setLines(saved.lines);
       setInferred(saved.inferred);
-      setDescription(saved.description);
-      // Results are NOT auto-restored: the page always opens at the top with the
-      // saved form, and the user clicks "Show my savings" to see the report.
     }
     setHydrated(true);
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
-    const data: Persisted = { lines, inferred, description, showResults: false };
+    const data: Persisted = { lines, inferred, description: "", showResults: false };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch {
       // storage full or disabled: the app still works, it just won't persist
     }
-  }, [hydrated, lines, inferred, description]);
+  }, [hydrated, lines, inferred]);
 
   const validation = useMemo(() => workloadSchema.safeParse({ lines }), [lines]);
   const result = useMemo(() => (calculated ? calculateReport(calculated) : null), [calculated]);
@@ -204,7 +202,7 @@ export function Calculator() {
           >
             {intake.kind === "loading" ? "Reading your description…" : "Fill the form for me"}
           </button>
-          {!description && (
+          {!description ? (
             <button
               type="button"
               className="text-sm text-brand underline"
@@ -212,6 +210,18 @@ export function Calculator() {
               onClick={() => setDescription(EXAMPLE)}
             >
               Use the example
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="text-sm text-slate-500 underline hover:text-slate-800"
+              suppressHydrationWarning
+              onClick={() => {
+                setDescription("");
+                setIntake({ kind: "idle" });
+              }}
+            >
+              Clear
             </button>
           )}
           <span className="ml-auto text-xs text-slate-500">
@@ -236,9 +246,19 @@ export function Calculator() {
 
       {/* Step 2: structured form */}
       <section aria-labelledby="form-heading" ref={formRef} className="scroll-mt-4 space-y-4">
-        <h2 id="form-heading" className="text-lg font-bold">
-          2. Review your workloads
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="form-heading" className="text-lg font-bold">
+            2. Review your workloads
+          </h2>
+          <button
+            type="button"
+            className="text-sm text-slate-500 underline hover:text-slate-800"
+            suppressHydrationWarning
+            onClick={resetAll}
+          >
+            Reset form
+          </button>
+        </div>
         {lines.map((line, i) => (
           <WorkloadLineEditor
             key={line.id}
