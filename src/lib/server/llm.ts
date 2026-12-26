@@ -36,15 +36,45 @@ function costUsd(model: string, inTok: number, outTok: number): number {
   return (inTok * p.input + outTok * p.output) / 1_000_000;
 }
 
-export function aiEnabled(): boolean {
-  return process.env.AI_INTAKE !== "off" && Boolean(process.env.GEMINI_API_KEY);
+export function aiIntakeStatus(): { enabled: boolean; reason?: string } {
+  const flag = (process.env.AI_INTAKE ?? "").trim().toLowerCase();
+  if (flag === "off" || flag === "false" || flag === "0") {
+    return { enabled: false, reason: `AI_INTAKE is set to "${process.env.AI_INTAKE}"` };
+  }
+  const key = (process.env.GEMINI_API_KEY ?? "").trim();
+  if (!key) {
+    return { enabled: false, reason: "GEMINI_API_KEY is missing or empty" };
+  }
+  return { enabled: true };
 }
+
+export function aiEnabled(): boolean {
+  return aiIntakeStatus().enabled;
+}
+
+// Log AI intake status once on server boot so a disabled state is impossible to miss in logs.
+let loggedBootStatus = false;
+export function logAiBootStatus(): void {
+  if (loggedBootStatus) return;
+  loggedBootStatus = true;
+  const status = aiIntakeStatus();
+  const model = (process.env.GEMINI_MODEL ?? "").trim() || "gemini-2.5-flash-lite";
+  const cap = Math.min(Number(process.env.LLM_DAILY_CAP_USD ?? 1), 5);
+  if (status.enabled) {
+    console.info(`[llm] AI intake is ON (model=${model}, dailyCapUsd=${cap})`);
+  } else {
+    console.warn(`[llm] AI intake is OFF (${status.reason})`);
+  }
+}
+
+logAiBootStatus();
 
 export async function runIntake(description: string): Promise<IntakeCallResult> {
   if (!aiEnabled()) {
     return { ok: false, reason: "disabled", error: "AI intake is turned off right now." };
   }
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
+  const apiKey = process.env.GEMINI_API_KEY!.trim();
+  const model = (process.env.GEMINI_MODEL ?? "").trim() || "gemini-2.5-flash-lite";
   const cap = Math.min(Number(process.env.LLM_DAILY_CAP_USD ?? 1), 5);
   const store = getStore();
 
@@ -69,7 +99,7 @@ export async function runIntake(description: string): Promise<IntakeCallResult> 
       {
         method: "POST",
         signal: controller.signal,
-        headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: INTAKE_SYSTEM_PROMPT }] },
           contents: [{ role: "user", parts: [{ text: buildIntakeUserMessage(description) }] }],

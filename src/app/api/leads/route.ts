@@ -3,7 +3,7 @@ import { leadSchema } from "@/lib/schema";
 import { getStore } from "@/lib/server/store";
 import { checkRateLimit, LIMITS_BY_ROUTE } from "@/lib/server/ratelimit";
 import { sendReportEmail } from "@/lib/server/email";
-import { siteUrl } from "@/lib/format";
+import { buildReportUrl } from "@/lib/url";
 
 export const runtime = "nodejs";
 
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
 
   const emailed = await sendReportEmail({
     to: lead.email,
-    reportUrl: `${siteUrl()}/r/${lead.reportId}`,
+    reportUrl: buildReportUrl(lead.reportId, req.headers),
     monthlySavings: report.result.totals.monthlySavings,
     kind: lead.kind,
   });

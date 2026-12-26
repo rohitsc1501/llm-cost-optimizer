@@ -1,15 +1,36 @@
 import { ImageResponse } from "next/og";
+import type { LeverBreakdown, LeverKey } from "@/lib/engine";
 import { getStore } from "@/lib/server/store";
-import { formatPct, formatUsdCompact } from "@/lib/format";
+import { formatPct, formatUsd, formatUsdCompact } from "@/lib/format";
 
 export const runtime = "nodejs";
 export const alt = "TokenTrim LLM Cost Savings Report";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+const LEVER_NAMES: Record<LeverKey, string> = {
+  downgrade: "Model downgrade",
+  routing: "Smart routing",
+  caching: "Prompt caching",
+  batch: "Batch API",
+};
+
+function biggestLever(levers: LeverBreakdown): { label: string; amount: number } | null {
+  const entries = (Object.keys(LEVER_NAMES) as LeverKey[]).map((key) => ({
+    label: LEVER_NAMES[key],
+    amount: levers[key],
+  }));
+  entries.sort((a, b) => b.amount - a.amount);
+  const top = entries[0];
+  return top && top.amount > 0 ? top : null;
+}
+
 export default async function OpenGraphImage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const report = await getStore().getReport(id).catch(() => null);
+  const report = await getStore().getReport(id).catch((err) => {
+    console.error(`[og] failed to load report ${id}`, err);
+    return null;
+  });
 
   if (!report) {
     return new ImageResponse(
@@ -38,6 +59,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ id:
 
   const t = report.result.totals;
   const isEfficient = report.result.verdict === "efficient";
+  const top = biggestLever(t.levers);
 
   return new ImageResponse(
     (
@@ -78,13 +100,18 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ id:
 
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 26, color: "#99f6e4", fontWeight: 600, textTransform: "uppercase", letterSpacing: 2 }}>
-            {isEfficient ? "Stack verdict" : "Potential annual savings"}
+            {isEfficient ? "Stack verdict" : "Potential monthly savings"}
           </div>
-          <div style={{ fontSize: isEfficient ? 68 : 96, fontWeight: 900, lineHeight: 1.05, marginTop: 12 }}>
-            {isEfficient ? "Already efficient!" : `${formatUsdCompact(t.annualSavings)}/year`}
+          <div style={{ fontSize: isEfficient ? 68 : 92, fontWeight: 900, lineHeight: 1.05, marginTop: 12 }}>
+            {isEfficient ? "Already efficient!" : `${formatUsd(t.monthlySavings)}/mo`}
           </div>
           <div style={{ fontSize: 30, color: "#e2e8f0", marginTop: 16 }}>
-            {`${formatUsdCompact(t.currentMonthly)}/mo today to ${formatUsdCompact(t.optimisedMonthly)}/mo optimised (${formatPct(t.savingsPct)} less)`}
+            {`Monthly spend: ${formatUsdCompact(t.currentMonthly)}/mo today to ${formatUsd(t.optimisedMonthly)}/mo optimised (${formatPct(t.savingsPct)} less)`}
+          </div>
+          <div style={{ fontSize: 24, color: "#99f6e4", marginTop: 12 }}>
+            {top
+              ? `Biggest lever: ${top.label} (${formatUsd(top.amount)}/mo) | ${formatUsdCompact(t.annualSavings)}/yr`
+              : `${formatUsdCompact(t.annualSavings)}/yr potential savings`}
           </div>
         </div>
 

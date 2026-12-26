@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStore } from "@/lib/server/store";
-import { formatUsdCompact, siteUrl } from "@/lib/format";
+import { formatUsdCompact } from "@/lib/format";
+import { buildReportUrl } from "@/lib/url";
 import { Results } from "@/components/Results";
 import { ShareBar } from "@/components/ShareBar";
 
@@ -12,9 +14,18 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
+async function loadReport(id: string) {
+  try {
+    return await getStore().getReport(id);
+  } catch (err) {
+    console.error(`[reports] failed to load report ${id}`, err);
+    return null;
+  }
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const report = await getStore().getReport(id).catch(() => null);
+  const report = await loadReport(id);
   if (!report) {
     return { title: "Report not found — TokenTrim" };
   }
@@ -24,7 +35,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       ? `Potential savings: ${formatUsdCompact(annual)}/yr — TokenTrim`
       : "Already efficient LLM stack — TokenTrim";
   const description = `Current spend ${formatUsdCompact(report.result.totals.currentMonthly)}/mo → optimised ${formatUsdCompact(report.result.totals.optimisedMonthly)}/mo. See the model, caching, batch, and routing breakdown.`;
-  const url = `${siteUrl()}/r/${id}`;
+  const hdrs = await headers();
+  const url = buildReportUrl(id, hdrs);
 
   return {
     title,
@@ -46,10 +58,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function SharedReportPage({ params }: PageProps) {
   const { id } = await params;
-  const report = await getStore().getReport(id).catch(() => null);
+  const report = await loadReport(id);
   if (!report) notFound();
 
-  const url = `${siteUrl()}/r/${id}`;
+  const hdrs = await headers();
+  const url = buildReportUrl(id, hdrs);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">

@@ -13,6 +13,7 @@ interface Props {
 export function ShareBar({ annualSavings, url, getUrl }: Props) {
   const [link, setLink] = useState<string | null>(url ?? null);
   const [state, setState] = useState<"idle" | "loading" | "copied" | "error">("idle");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const text =
     annualSavings >= 50
@@ -29,12 +30,14 @@ export function ShareBar({ annualSavings, url, getUrl }: Props) {
 
   async function copy() {
     setState("loading");
+    setErrorMessage(null);
     try {
       const u = await resolve();
       await navigator.clipboard.writeText(u);
       setState("copied");
       setTimeout(() => setState("idle"), 2500);
-    } catch {
+    } catch (err) {
+      setErrorMessage(err instanceof Error && err.message ? err.message : null);
       setState("error");
     }
   }
@@ -42,6 +45,7 @@ export function ShareBar({ annualSavings, url, getUrl }: Props) {
   async function openShare(kind: "x" | "linkedin") {
     // Open the window synchronously (popup blockers), then point it at the share URL.
     const win = window.open("about:blank", "_blank", "noopener,noreferrer,width=600,height=500");
+    setErrorMessage(null);
     try {
       const u = await resolve();
       const target =
@@ -50,8 +54,9 @@ export function ShareBar({ annualSavings, url, getUrl }: Props) {
           : `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(u)}`;
       if (win) win.location.href = target;
       else window.open(target, "_blank", "noopener,noreferrer");
-    } catch {
+    } catch (err) {
       win?.close();
+      setErrorMessage(err instanceof Error && err.message ? err.message : null);
       setState("error");
     }
   }
@@ -76,7 +81,11 @@ export function ShareBar({ annualSavings, url, getUrl }: Props) {
       <span role="status" className="sr-only">
         {state === "copied" ? "Link copied to clipboard" : state === "error" ? "Could not create link" : ""}
       </span>
-      {state === "error" && <p className="w-full text-sm text-red-700">Couldn&apos;t create a share link. Try again.</p>}
+      {state === "error" && (
+        <p className="w-full text-sm text-red-700">
+          {errorMessage ?? "Couldn\u2019t create a share link. Try again."}
+        </p>
+      )}
     </div>
   );
 }
