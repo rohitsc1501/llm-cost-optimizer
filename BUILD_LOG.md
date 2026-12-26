@@ -1,13 +1,20 @@
 # Build Log
 
-## Day 1 — 2026-12-23
+## Day 1 — 2026-12-22
 **Hours worked:** 0
-**Shipped today:** No commits pushed on 23 December. Read the assignment brief, planned the TokenTrim Next.js + TypeScript architecture, and began local project setup late in the evening.
+**Shipped today:** Nothing shipped. Took the day off / did not start coding yet after receiving the brief.
+**Learned:** N/A (no work done today).
+**Stuck on:** Nothing yet.
+**Tomorrow:** Read the assignment brief thoroughly and plan the architecture.
+
+## Day 2 — 2026-12-23
+**Hours worked:** 0
+**Shipped today:** No commits pushed on 23 December. Read the assignment brief end to end, planned the TokenTrim Next.js + TypeScript architecture, and began local setup late in the evening.
 **Learned:** Separating the deterministic cost engine from the single AI intake endpoint keeps cost math testable and prevents hallucinated numbers.
 **Stuck on:** Deciding between a standalone Vite SPA and Next.js App Router (Next.js was needed for server-side `/r/[id]` pages and dynamic Open Graph images).
 **Tomorrow:** Push initial commits, test locally, and verify the cost engine and AI intake end to end.
 
-## Day 2 — 2026-12-24
+## Day 3 — 2026-12-24
 **Hours worked:** 3
 **Shipped today:**
 - `00:09 IST` (`d7708b7`): `chore: initialize React TypeScript project` on `origin/main`.
@@ -17,17 +24,17 @@
 **Stuck on:** `origin/main` still held the initial Vite template commit while the Next.js app lived on the `upload-nextjs` branch; live Gemini API key not yet configured in `.env.local`.
 **Tomorrow:** Merge `upload-nextjs` into `main`, confirm CI passes on `main`, and add the remaining submission docs.
 
-## Day 3 — 2026-12-25
+## Day 4 — 2026-12-25
 **Hours worked:** 1.5
 **Shipped today:**
 - Merged `upload-nextjs` into `main` (fast-forward on top of `origin/main` `d7708b7`) and verified `main` passes `lint`, `typecheck`, `test` (21/21), and `build`.
 - Confirmed `.github/workflows/ci.yml` triggers on `push` and `pull_request` to `main` and runs lint, type-check, tests, and production build.
 - Added `BUILD_LOG.md`, `RETRO.md`, `CUSTOMER_CONVERSATIONS.md` template, and a `Deployed` section in `README.md`.
 **Learned:** Keeping `upload-nextjs` fast-forwardable onto `origin/main` avoids history rewrites and keeps CI triggers clean.
-**Stuck on:** Still need to complete 3 real customer conversations, spot-check live provider prices against official pages, and deploy to Vercel with Supabase/Resend/Gemini env vars.
-**Tomorrow:** Conduct real customer calls, update `CUSTOMER_CONVERSATIONS.md`, verify live prices in `PRICING_SOURCES.md` and `src/lib/models.ts`, deploy to Vercel, and capture screenshots/demo video.
+**Stuck on:** Still need to complete customer research, spot-check live provider prices against official pages, and deploy to Vercel with Supabase/Resend/Gemini env vars.
+**Tomorrow:** Deploy to Vercel, wire Supabase and Gemini, gather real developer feedback, and finish documentation.
 
-## Day 4 — 2026-12-26
+## Day 5 — 2026-12-26
 **Hours worked:** 3.5
 **Shipped today:**
 - Added `.vercelignore` to exclude the nested Vite folder, linked and deployed `main` to Vercel at https://llm-cost-optimizer-brown.vercel.app/.
@@ -37,5 +44,12 @@
 - Posted seven questions in `r/LLMDevs` and `r/developersIndia` and documented verbatim replies in `CUSTOMER_CONVERSATIONS.md` (`389e682`).
 - Spot-checked official provider pricing pages (`PRICING_SOURCES.md`, `PRICES_CHECKED_ON = "2026-12-26"`) and completed all five sections of `RETRO.md`.
 **Learned:** Live end-to-end probes against the deployed Vercel URL and runtime logs caught three issues local dev masked: `localhost` share URLs, Node 20 WebSocket initialization in `@supabase/supabase-js`, and Google retiring `gemini-2.5-flash-lite` for new API keys.
-**Stuck on:** Still need to capture 3+ screenshots and a short demo video for `README.md`, set the GitHub repo About website URL, and run a final Lighthouse mobile check.
-**Tomorrow:** Add screenshots and demo video to `README.md`, add final Day 5 (`2026-12-27`) build log entry, verify green CI, and submit the Google Form.
+**Stuck on:** Still need to capture 3+ screenshots and a short demo video for `README.md`, and run a final Lighthouse mobile check.
+**Tomorrow:** Add screenshots and demo video to `README.md`, update Day 6 hours after final checks, verify green CI, and submit the Google Form.
+
+## Day 6 — 2026-12-27
+**Hours worked:** <fill in actual hours on 27 Dec before submitting>
+**Shipped today:** <fill in: screenshots + demo video added to README.md, Lighthouse mobile check, final submission>
+**Learned:** <fill in on 27 Dec>
+**Stuck on:** <fill in on 27 Dec, or "None">
+**Tomorrow:** Assignment submitted before the 11:59 PM IST deadline.

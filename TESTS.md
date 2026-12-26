@@ -14,7 +14,7 @@ npm run test:watch
 
 Vitest configuration lives in [`vitest.config.ts`](./vitest.config.ts). CI runs lint, type-check, and all tests on every push and pull request to `main` via [`.github/workflows/ci.yml`](./.github/workflows/ci.yml).
 
-## Test Inventory (21 tests)
+## Test Inventory (31 tests)
 
 ### Cost Engine — [`tests/engine.test.ts`](./tests/engine.test.ts) (11 tests)
 
@@ -42,6 +42,22 @@ Vitest configuration lives in [`vitest.config.ts`](./vitest.config.ts). CI runs 
 19. **`Test C: preserves exact Claude Sonnet 4.5 code generation values and maps Highest / Premium to frontier`** — asserts `claude-sonnet-4-5`, `code`, `frontier`, `15000`, `3500` in / `2000` out, `15%` prefix, `5%` batchable, `inferred: []`.
 20. **`marks null fields as inferred instead of silently pretending they were extracted`** — verifies `null` fields fall back to defaults and are flagged in `inferred`.
 21. **`rejects unrecognized explicit current_model instead of substituting another model`** — ensures unknown explicit models fail validation instead of silently switching providers.
+
+### Share URL Builder — [`tests/url.test.ts`](./tests/url.test.ts) (7 tests)
+
+22. **`uses NEXT_PUBLIC_SITE_URL when set (stripping trailing slash)`** — verifies env origin takes precedence and strips trailing slashes.
+23. **`falls back to x-forwarded-proto and host headers when NEXT_PUBLIC_SITE_URL is missing`** — verifies production share links derive from incoming proxy headers.
+24. **`prefers x-forwarded-host when present and handles comma-separated proxy headers`** — verifies multi-hop proxy headers take the first value.
+25. **`never returns a localhost URL when the incoming request came from a non-localhost host`** — prevents leaking a `localhost` env URL onto production requests.
+26. **`uses http://localhost:3000 in development when no env var or headers are provided`** — preserves local dev fallback.
+27. **`allows localhost when the request itself came from localhost`** — keeps local testing working.
+28. **`throws in production instead of silently returning localhost when both env and host are missing`** — fails loud instead of returning broken links.
+
+### Report Store Backends — [`tests/store.test.ts`](./tests/store.test.ts) (3 tests)
+
+29. **`MemoryStore writes and reads back a report, and returns null for unknown IDs`** — verifies dev store round-trip and missing ID handling.
+30. **`SupabaseStore writes and reads back a report via the reports table, and returns null for unknown IDs`** — verifies Supabase table/column contract round-trip.
+31. **`isPersistentStoreConfigured and createStore select the right backend from env`** — verifies env detection and Node 20 safe Supabase client creation.
 
 ## Required Coverage Checklist
 
