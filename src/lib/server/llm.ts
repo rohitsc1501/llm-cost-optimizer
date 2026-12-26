@@ -58,7 +58,7 @@ export function logAiBootStatus(): void {
   if (loggedBootStatus) return;
   loggedBootStatus = true;
   const status = aiIntakeStatus();
-  const model = (process.env.GEMINI_MODEL ?? "").trim() || "gemini-2.5-flash-lite";
+  const model = (process.env.GEMINI_MODEL ?? "").trim() || "gemini-3.5-flash-lite";
   const cap = Math.min(Number(process.env.LLM_DAILY_CAP_USD ?? 1), 5);
   if (status.enabled) {
     console.info(`[llm] AI intake is ON (model=${model}, dailyCapUsd=${cap})`);
@@ -74,7 +74,7 @@ export async function runIntake(description: string): Promise<IntakeCallResult> 
     return { ok: false, reason: "disabled", error: "AI intake is turned off right now." };
   }
   const apiKey = process.env.GEMINI_API_KEY!.trim();
-  const model = (process.env.GEMINI_MODEL ?? "").trim() || "gemini-2.5-flash-lite";
+  const model = (process.env.GEMINI_MODEL ?? "").trim() || "gemini-3.5-flash-lite";
   const cap = Math.min(Number(process.env.LLM_DAILY_CAP_USD ?? 1), 5);
   const store = getStore();
 
