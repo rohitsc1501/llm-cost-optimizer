@@ -28,8 +28,14 @@
 **Tomorrow:** Conduct real customer calls, update `CUSTOMER_CONVERSATIONS.md`, verify live prices in `PRICING_SOURCES.md` and `src/lib/models.ts`, deploy to Vercel, and capture screenshots/demo video.
 
 ## Day 4 — 2026-12-26
-**Hours worked:** 1
-**Shipped today:** Added `.vercelignore` to exclude the nested Vite folder, linked and deployed `main` to Vercel at https://llm-cost-optimizer-brown.vercel.app/, verified `200 OK`, updated `README.md` with the live URL, and committed the Step 1 description reset fix in `src/components/Calculator.tsx`.
-**Learned:** Adding `.vercelignore` keeps unrelated local folders out of CLI uploads, and setting `NEXT_PUBLIC_SITE_URL` is needed so shared `/r/[id]` links and OG cards point to the production domain.
-**Stuck on:** Still need to complete 3 real customer conversations, verify live provider prices in `PRICING_SOURCES.md`, and add screenshots + demo video to `README.md`.
-**Tomorrow:** Finalize customer conversations, verify live prices, take screenshots + demo video, and submit.
+**Hours worked:** 3.5
+**Shipped today:**
+- Added `.vercelignore` to exclude the nested Vite folder, linked and deployed `main` to Vercel at https://llm-cost-optimizer-brown.vercel.app/.
+- Created the `tokentrim` Supabase project (`ap-south-1`) and applied `supabase/schema.sql` (`reports`, `leads`, `rate_events`, `llm_spend`, and `add_llm_spend` RPC with RLS enabled).
+- Fixed four production bugs (`57b3be9`, `c9d47d2`): request-header share URL resolution (`src/lib/url.ts`), fail-closed production persistence check + Node 20 WebSocket fix (`src/lib/store-impl.ts`), dynamic OG image showing monthly spend, monthly saving, and biggest lever, AI intake boot logging (`src/instrumentation.ts`), and upgrading the default intake model to `gemini-3.5-flash-lite` after Vercel logs revealed `gemini-2.5-flash-lite` returned 404 on new keys.
+- Added 10 new unit tests (`tests/url.test.ts` and `tests/store.test.ts`, bringing total to 31 passing tests) and verified live production endpoints (`POST /api/intake`, `POST /api/reports`, `GET /r/<id>`, `GET /r/<id>/opengraph-image`, and real `404` on unknown IDs).
+- Posted seven questions in `r/LLMDevs` and `r/developersIndia` and documented verbatim replies in `CUSTOMER_CONVERSATIONS.md` (`389e682`).
+- Spot-checked official provider pricing pages (`PRICING_SOURCES.md`, `PRICES_CHECKED_ON = "2026-12-26"`) and completed all five sections of `RETRO.md`.
+**Learned:** Live end-to-end probes against the deployed Vercel URL and runtime logs caught three issues local dev masked: `localhost` share URLs, Node 20 WebSocket initialization in `@supabase/supabase-js`, and Google retiring `gemini-2.5-flash-lite` for new API keys.
+**Stuck on:** Still need to capture 3+ screenshots and a short demo video for `README.md`, set the GitHub repo About website URL, and run a final Lighthouse mobile check.
+**Tomorrow:** Add screenshots and demo video to `README.md`, add final Day 5 (`2026-12-27`) build log entry, verify green CI, and submit the Google Form.

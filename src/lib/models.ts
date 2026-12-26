@@ -37,7 +37,7 @@ export interface ProviderInfo {
   pricingUrl: string;
 }
 
-export const PRICES_CHECKED_ON = "UNVERIFIED — update before launch";
+export const PRICES_CHECKED_ON = "2026-12-26";
 
 export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   openai: { id: "openai", name: "OpenAI", pricingUrl: "https://openai.com/api/pricing/" },

@@ -1,34 +1,47 @@
 # Retrospective
 
-## What went well
+## 1. The hardest bug you hit, and how you found it
 
-- **Deterministic cost engine separated from AI:** Keeping all pricing math, lever ordering (`downgrade -> routing -> caching -> batch`), and quality-tier filtering in pure TypeScript (`src/lib/engine.ts`) made the core logic fast, predictable, and easy to verify with 11 unit tests (including the exact `$675/mo` GPT-4o baseline and no-double-counting invariant).
-- **Strict intake validation and fallback:** Restricting the LLM strictly to plain-English extraction (`src/lib/intake.ts`) with Zod validation, a daily spend cap, and a manual-form fallback meant the app remained fully usable even with AI disabled.
-- **Catching real bugs through local runtime checks:** Running the built server and testing routes directly caught bugs that static checks did not—most notably `next/og` attempting external CDN font/emoji fetches on `/r/[id]/opengraph-image`, an unlayered `.card` rule hiding white text on the Annual Savings card, and a `Math.random()` SSR hydration mismatch on the initial workload row.
+The hardest bug was a chain of production-only failures that only surfaced once the app left local development and ran on Vercel. Locally, sharing a report appeared to work because `MemoryStore` kept reports in a single Node process and `NEXT_PUBLIC_SITE_URL` fell back to `http://localhost:3000`. In production on Vercel, clicking "Copy link" returned a `localhost` URL, opening `/r/<id>` returned a 404 because serverless instances do not share memory, `/r/<id>/opengraph-image` fell back to the generic site card, and AI intake returned a 404 from Gemini.
 
-## What went badly
+I suspected a simple missing environment variable at first. Setting `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` uncovered two deeper bugs: first, `@supabase/supabase-js` threw on Node 20 in tests because its Realtime client expects a global `WebSocket` even though TokenTrim only uses PostgREST and RPCs; second, after adding `GEMINI_API_KEY`, Vercel runtime logs revealed Google had retired `gemini-2.5-flash-lite` for new API keys in favor of `gemini-3.5-flash-lite`.
 
-- **Two different app scaffolds in the same workspace:** Initializing a Vite + React template first (`llm-cost-optimizer/` and `d7708b7` on `origin/main`) before moving to Next.js created branch divergence (`upload-nextjs` vs `main`), confusion over `localhost:5173` vs `localhost:3000`, and a `tsconfig.json` build failure until the nested Vite folder was excluded.
-- **Over-eager cross-provider downgrade in the first pass:** Recommending a jump from OpenAI (`GPT-4o`) straight to Groq (`Llama 4 Maverick`) produced an unrealistically low `$36.57/mo` headline and showed `$0` prompt-caching savings even when the user entered a 50% repeated prefix. Reversing that to default to same-provider swaps (`GPT-4o` -> `GPT-5 mini` + `GPT-5 nano` routing + OpenAI caching) made the output far more credible while keeping cross-provider alternatives in the comparison table.
-- **Early intake prompt substituting defaults silently:** The first prompt version baked heuristic defaults into the instructions rather than returning `null` for missing fields. Rewriting it to a strict nullable JSON schema (`structuredWorkloadSchema`) with exact model/task/quality resolvers prevented explicit user values from being altered.
-- **Late start on non-code deliverables:** Focusing on code first compressed the remaining calendar days for live deployment, price verification, and conducting 3 real customer interviews.
+What finally worked was testing every layer end-to-end against the real deployed URL and Vercel runtime logs: adding a request-header origin resolver (`src/lib/url.ts`), returning a clear 503 instead of a broken link when production lacks Supabase, providing a safe WebSocket fallback in `createStore()`, adding a one-line boot log via `src/instrumentation.ts`, and switching the default intake model to `gemini-3.5-flash-lite`. Once deployed, live probes verified `POST /api/intake`, `POST /api/reports`, `GET /r/<id>`, `GET /r/<id>/opengraph-image`, and real `404` responses for unknown IDs.
 
-## What I would do differently
+## 2. A decision you reversed during the week, and what changed your mind
 
-- **Pick one framework and push to `main` on Day 1:** Starting directly with Next.js App Router on `main` would have eliminated the Vite subfolder, branch merge cleanup, and wasted debugging time.
-- **Start customer outreach on Day 1 alongside setup:** Scheduling 3 real 10–15 minute calls takes calendar time; starting outreach immediately would allow interview feedback to shape the UI earlier.
-- **Test in a real browser immediately after every milestone:** Checking rendered styles, number input editing (`draft` state), and OG image generation earlier would have caught UX issues sooner.
+Mid-week I reversed how the cost engine chooses the headline model downgrade. In the first version, `pickDowngrade()` picked the absolute cheapest eligible model across all six providers. For the default GPT-4o chat workload (`100k` requests/month, `1,500` input tokens, `300` output tokens, `50%` repeated prefix, quality "Good enough is fine"), the engine jumped from OpenAI (`$675/mo`) straight to Groq's Llama 4 Maverick plus Llama 3.1 8B routing (`$36.57/mo`).
 
-## How I used AI coding tools
+Seeing that output on screen immediately exposed why it hurt trust: it promised a 95% drop while showing `$0` in prompt-caching savings despite the user explicitly entering a 50% repeated prefix (because Groq's Llama models had no caching discount). In reality, switching providers requires new contracts, API keys, prompt re-tuning, and eval runs.
 
-*(Fill in your own honest summary before submitting: which tools you used, what you used them for, what you did not trust them with—such as live provider pricing verification and real customer interviews—and one specific mistake you caught.)*
+I reversed the default by setting `sameProviderRecommendation: true` in `src/lib/engine.ts`. Now the headline recommendation stays on the user's current provider—e.g. `GPT-4o` -> `GPT-5 mini` + `GPT-5 nano` routing + OpenAI prompt caching (`$62.56/mo`, with real caching savings visible)—while cheaper cross-provider options (`Llama 4 Maverick`, `DeepSeek Chat`) remain clearly listed in the top-3 comparison table with their migration trade-offs.
 
-## Self-rating (1–10)
+## 3. How your intake prompt evolved
 
-*(Fill in your own honest ratings and one sentence of reasoning each before submitting.)*
+An early version of `INTAKE_SYSTEM_PROMPT` tried to be helpful by baking heuristic defaults into the instructions (for example, defaulting unknown chat inputs to `1500` tokens and unknown prefixes to `30%`, and mapping vague model names loosely). When tested against explicit descriptions like:
 
-- **Discipline:** `<n>/10` — `<one sentence>`
-- **Code quality:** `<n>/10` — `<one sentence>`
-- **Design sense:** `<n>/10` — `<one sentence>`
-- **Problem-solving:** `<n>/10` — `<one sentence>`
-- **Product thinking:** `<n>/10` — `<one sentence>`
+> "We use GPT-4o for a customer support chatbot. It handles 50,000 requests monthly. Each request uses 2,000 input tokens and generates 500 output tokens. 40% of the input is repeated system instructions. We need good quality responses and all requests must be answered instantly."
+
+two things went wrong: when `GEMINI_API_KEY` was missing, the form stayed on `defaultLine()` values (`1,500` input, `50%` prefix) without making the disabled state obvious in server logs; and the prompt also mapped `"high-quality summaries"` loosely to `"good"` instead of `"frontier"`.
+
+I rewrote `src/lib/intake.ts` around a strict, nullable JSON contract (`structuredWorkloadSchema` and `INTAKE_RESPONSE_SCHEMA` with `nullable: true` on every field). The prompt now forbids altering explicit numbers or swapping named models, returns `null` for genuinely omitted fields so TypeScript—not the LLM—applies defaults and flags them in `inferred`, and validates models/tasks/qualities through deterministic resolvers (`resolveModelId`, `resolveTaskType`, `resolveQuality`). Against the live `gemini-3.5-flash-lite` endpoint, the prompt above extracted every single field verbatim with `inferred: []`.
+
+## 4. How you used AI coding tools
+
+I used Antigravity (with Claude and Gemini models) heavily throughout the week for scaffolding the Next.js 15 + TypeScript codebase, wiring Tailwind components, writing Vitest unit tests, refactoring the storage layer for Supabase, and debugging deployment issues through Vercel CLI and Supabase MCP.
+
+I did not trust AI tools with customer research or unverified external facts. For `CUSTOMER_CONVERSATIONS.md`, I posted seven questions directly in `r/LLMDevs` and `r/developersIndia` and recorded only verbatim public replies—including contradictions where the same user gave two different retry estimates—without inventing calls or smoothing out disagreements. I also spot-checked official pricing pages rather than blindly trusting stale catalog numbers.
+
+Several concrete AI mistakes had to be caught and fixed manually during testing:
+- Putting `.card { @apply bg-white; }` outside `@layer components` in `globals.css`, which overrode `bg-brand` and rendered white text on a white background on the Annual Savings card.
+- Using `Math.random()` inside `defaultLine()` during initial React state, causing SSR hydration errors on the first load.
+- Using Unicode emoji/arrows (`✂`, `→`) in `next/og`, which triggered external CDN fetches that crashed offline OG image generation.
+- Defaulting the live Gemini intake endpoint to `gemini-2.5-flash-lite`, which returned HTTP 404 for new API keys until caught in Vercel runtime logs.
+
+## 5. Self-rating (1 to 10)
+
+- **Discipline:** 7/10 — I started late on the first two days and initially created a stray Vite folder, but shipped steady, real commits across multiple days with green CI and honest build logs.
+- **Code quality:** 8/10 — The deterministic cost engine, Zod validation, strict TypeScript types, and 31 passing unit tests are clean and modular, though a few earlier files needed refactoring once real production edge cases hit.
+- **Design sense:** 7/10 — The UI is fast, accessible, and readable with a zero-JS lever chart and clear headline cards, though I only caught the white-on-white Annual Savings card after inspecting a live screenshot.
+- **Problem-solving:** 8/10 — Tracing the full production stack (hydration, CSS layers, Node 20 WebSocket error in Supabase, Vercel headers, and Gemini 404 logs) turned a broken first deploy into a verified live app.
+- **Product thinking:** 8/10 — Switching to same-provider default recommendations, refusing to invent savings under `$50/mo`, and collecting real Reddit developer feedback on retries, cache hit ranges, and reasoning tokens grounded the product in real buyer objections.
