@@ -8,7 +8,7 @@ Built for the Meterline Round 1 assignment.
 
 - **Live URL:** https://llm-cost-optimizer-brown.vercel.app/
 - **Hosting:** Vercel (Next.js App Router, auto-deployed from `main`)
-- **Demo video:** `https://<your-demo-video-link>` *(add before submitting)*
+- **Demo video:** [TokenTrim demo, 3:35](https://www.loom.com/share/39cbfe05308d47d7a5a4e2f40f404a66)
 
 ## Screenshots
 

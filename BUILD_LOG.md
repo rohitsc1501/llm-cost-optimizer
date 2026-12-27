@@ -49,7 +49,9 @@
 
 ## Day 6 — 2026-12-27
 **Hours worked:** 1.5
-**Shipped today:** Small final-day pass (no commits pushed yet on 27 December). Cleaned up the runtime model-list line in `PROMPTS.md`, filled in this Day 6 build log entry, started recording the screen demo of the deployed app for `README.md`, and reviewed the repo ahead of submitting on Internshala.
+**Shipped today:**
+- `643b8ba`: cleaned up the runtime model-list line in `PROMPTS.md` and filled in the Day 6 build log.
+- Recorded a 3:35 Loom screen demo of the deployed app and added the link to `README.md`, followed by a final review of the repo before submitting on Internshala.
 **Learned:** Doing a final read-through of the root Markdown files before submission catches leftover placeholder lines (such as the model-list note in `PROMPTS.md` and the demo video link in `README.md`) before a reviewer opens the repo.
-**Stuck on:** Finishing the screen demo recording so the video link can be added to `README.md`.
+**Stuck on:** None.
 **Tomorrow:** Assignment submitted before the 11:59 PM IST deadline.
