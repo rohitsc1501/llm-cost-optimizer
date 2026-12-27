@@ -64,7 +64,7 @@ npm run build
 | Variable | Required? | Purpose |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Optional | Enables plain-English AI intake via Gemini API. |
-| `GEMINI_MODEL` | Optional | Defaults to `gemini-2.5-flash-lite`. |
+| `GEMINI_MODEL` | Optional | Defaults to `gemini-3.5-flash-lite`. |
 | `LLM_DAILY_CAP_USD` | Optional | Hard daily spend cap in USD (clamped to `≤ 5`, defaults to `1`). |
 | `AI_INTAKE` | Optional | Set to `off` to disable AI intake (kill switch). |
 | `SUPABASE_URL` | Prod | Supabase project URL for reports, leads, rate events, and LLM spend tracking. |
@@ -81,3 +81,11 @@ npm run build
 3. **Zero-JS CSS bar chart instead of a charting library.** The lever chart in `src/components/LeverChart.tsx` uses plain HTML/CSS bars. It ships zero extra client JS, keeps mobile Lighthouse Performance high, and is naturally screen-reader friendly.
 4. **On-demand report persistence.** Calculating savings runs purely in the browser with `localStorage` persistence so users get instant feedback with zero login or database writes. A public report row in Supabase is only created when the user clicks Share or submits their email, cutting spam and unnecessary storage.
 5. **Fail-closed spend cap, fail-open rate limit.** On the LLM endpoint, if we cannot read `llm_spend`, we block AI calls (fail closed) so visitors can never blow past the `$5/day` budget. On the rate limiter, if storage briefly errors, we allow the request and log the error (fail open) so a transient DB hiccup doesn't break the whole form.
+
+## User interviews
+
+I did not run calls. I posted the same seven questions in r/LLMDevs and r/developersIndia and got written replies from seven people, all of whom pay for LLM APIs or build with them. Every reply is quoted verbatim, with the question it answers, in [CUSTOMER_CONVERSATIONS.md](./CUSTOMER_CONVERSATIONS.md).
+
+- Seven respondents, ten replies, including one person who answered twice with numbers that contradict each other. The contradiction is tabulated rather than smoothed over.
+- Nobody volunteered a name, company or spend figure, and I did not ask for one.
+- What changed in the build because of them: the defaults for repeated prefix and attempts, the assumptions line on the report, and counting failed or empty responses as cost.
