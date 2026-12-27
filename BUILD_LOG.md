@@ -48,8 +48,8 @@
 **Tomorrow:** Add screenshots and demo video to `README.md`, update Day 6 hours after final checks, verify green CI, and submit the Google Form.
 
 ## Day 6 — 2026-12-27
-**Hours worked:** <fill in actual hours on 27 Dec before submitting>
-**Shipped today:** <fill in: screenshots + demo video added to README.md, Lighthouse mobile check, final submission>
-**Learned:** <fill in on 27 Dec>
-**Stuck on:** <fill in on 27 Dec, or "None">
+**Hours worked:** 1.5
+**Shipped today:** Small final-day pass (no commits pushed yet on 27 December). Cleaned up the runtime model-list line in `PROMPTS.md`, filled in this Day 6 build log entry, started recording the screen demo of the deployed app for `README.md`, and reviewed the repo ahead of submitting on Internshala.
+**Learned:** Doing a final read-through of the root Markdown files before submission catches leftover placeholder lines (such as the model-list note in `PROMPTS.md` and the demo video link in `README.md`) before a reviewer opens the repo.
+**Stuck on:** Finishing the screen demo recording so the video link can be added to `README.md`.
 **Tomorrow:** Assignment submitted before the 11:59 PM IST deadline.

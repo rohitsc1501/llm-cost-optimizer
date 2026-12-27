@@ -22,7 +22,7 @@ Return ONLY valid JSON matching this exact object structure (no markdown, no exp
 
 STRICT EXTRACTION RULES
 1. NEVER replace an explicitly specified model with another model. Match the exact model name from the list below:
-<dynamic list of every model name and id from src/lib/models.ts>
+(injected at runtime: all 24 models from src/lib/models.ts, with id, provider and tier)
 2. NEVER change explicitly provided numerical values. Copy them verbatim (only removing commas or converting shorthand like "50k" -> 50000).
 3. Do NOT use example values as extracted results.
 4. Do NOT silently substitute missing values with arbitrary defaults. If a field is NOT mentioned in the text, return null for that field.
